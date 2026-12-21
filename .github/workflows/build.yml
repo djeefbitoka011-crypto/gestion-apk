@@ -15,7 +15,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev build-essential ccache
       - name: Install Buildozer
-        run: pip install buildozer cython==0.29.36 setuptools
+        run: pip install buildozer==1.6.0 cython==0.29.36 setuptools
+      - name: Ignore preview Android build-tools
+        run: |
+          python - <<'EOF'
+          import importlib.util
+          p = importlib.util.find_spec("buildozer.targets.android").origin
+          s = open(p).read()
+          old = "            build_tools_versions.append(parse(version))"
+          assert s.count(old) == 1
+          s = s.replace(old, "            if parse(version).is_prerelease:\n                continue\n" + old)
+          open(p, "w").write(s)
+          EOF
       - name: Build APK
         run: buildozer -v android debug
       - name: Upload APK
