@@ -28,7 +28,22 @@ jobs:
           open(p, "w").write(s)
           EOF
       - name: Build APK
-        run: buildozer -v android debug
+        run: |
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
+      - name: Show errors
+        if: failure()
+        run: |
+          echo "===== LIGNES D'ERREUR ====="
+          grep -n -i -E "error|traceback|failed|FAILURE|not found" build.log | tail -n 40
+          echo "===== 60 DERNIERES LIGNES ====="
+          tail -n 60 build.log
+      - name: Upload full log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
